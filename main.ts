@@ -104,7 +104,7 @@ function gate(text: string): boolean {
   return text.length >= 1 && text.length <= 120 && text.trim().length > 0 && !text.includes("\n");
 }
 
-function pick(): { winner: Scored; top: Scored[]; total: number } {
+function pick(): { winner: Scored; top: Scored[]; all: Scored[]; total: number } {
   const valid = CANDIDATES.filter((c) => gate(c.text));
   const scored = [...valid].sort((a, b) => {
     const d = score(b) - score(a);
@@ -113,10 +113,10 @@ function pick(): { winner: Scored; top: Scored[]; total: number } {
     if (l !== 0) return l;
     return a.text < b.text ? -1 : a.text > b.text ? 1 : 0;
   });
-  return { winner: scored[0], top: scored.slice(0, 5), total: valid.length };
+  return { winner: scored[0], top: scored.slice(0, 5), all: scored, total: valid.length };
 }
 
-const { winner, top, total } = pick();
+const { winner, top, all, total } = pick();
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
 const entryPath = join(outDir, "entry.txt");
@@ -129,6 +129,12 @@ if (readFileSync(entryPath, "utf8") !== winner.text) {
 console.log(`candidates: ${total} valid`);
 for (const [i, c] of top.entries()) {
   console.log(`#${i + 1} (${score(c)}/10, ${c.text.length} chars): ${c.text}`);
+}
+// Debug mode: print the full scored pool, best first, for rubric review.
+if (process.env.MONDAY_DEBUG === "1") {
+  for (const c of all) {
+    console.log(`all (${score(c)}/10, ${c.text.length} chars): ${c.text}`);
+  }
 }
 console.log(`winner: ${winner.text}`);
 console.log(`chars: ${winner.text.length} score: ${score(winner)}/10`);
